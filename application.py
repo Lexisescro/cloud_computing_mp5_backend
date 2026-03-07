@@ -118,8 +118,28 @@ def insert_data_into_db(payload):
     """
     create_db_table()
     # TODO: Implement the database call    
-    
-    raise NotImplementedError("Database insert function not implemented.")
+    connection = get_db_connection()
+    try:
+        with connection.cursor() as cursor:
+            sql = """
+            INSERT INTO events (title, description, image_url, date, location)
+            VALUES (%s, %s, %s, %s, %s)
+            """
+            # Extract fields from payload
+            cursor.execute(sql, (
+                payload.get('title'),
+                payload.get('description'),
+                payload.get('image_url'),
+                payload.get('date'),
+                payload.get('location')
+            ))
+        connection.commit()
+        logging.info("Data inserted successfully")
+    except Exception as e:
+        logging.error(f"Failed to insert data: {e}")
+        raise e
+    finally:
+        connection.close()
 
 #Database Function Stub
 def fetch_data_from_db():
@@ -128,8 +148,19 @@ def fetch_data_from_db():
     Implement this function to fetch your data from the database.
     """
     # TODO: Implement the database call
-    
-    raise NotImplementedError("Database fetch function not implemented.")
+    connection = get_db_connection()
+    try:
+        with connection.cursor(pymysql.cursors.DictCursor) as cursor:
+            # Sort in ascending order of date as required
+            cursor.execute("SELECT title, description, image_url, date, location FROM events ORDER BY date ASC")
+            events = cursor.fetchall()
+            # Format the date to "Mon, 01 Aug 2026 00:00:00 GMT"
+            for event in events:
+                if event['date']:
+                    event['date'] = event['date'].strftime("%a, %d %b %Y 00:00:00 GMT")
+            return events
+    finally:
+        connection.close()
 
 if __name__ == '__main__':
     application.run(host='0.0.0.0', port=int(os.environ.get('PORT', 5000)))
